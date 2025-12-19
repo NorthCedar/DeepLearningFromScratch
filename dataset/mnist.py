@@ -12,10 +12,10 @@ import numpy as np
 
 url_base = 'http://yann.lecun.com/exdb/mnist/'
 key_file = {
-    'train_img':'train-images-idx3-ubyte.gz',
-    'train_label':'train-labels-idx1-ubyte.gz',
-    'test_img':'t10k-images-idx3-ubyte.gz',
-    'test_label':'t10k-labels-idx1-ubyte.gz'
+    'train_img':'train-images-idx3-ubyte',
+    'train_label':'train-labels-idx1-ubyte',
+    'test_img':'t10k-images-idx3-ubyte',
+    'test_label':'t10k-labels-idx1-ubyte'
 }
 
 dataset_dir = os.path.dirname(os.path.abspath(__file__))
@@ -28,8 +28,8 @@ img_size = 784
 
 
 def _download(file_name):
-    file_path = dataset_dir + "/" + file_name
-    
+    # 如果在本地 mnist-dataset 文件夹或 dataset 根中已有对应文件，则不再下载
+    file_path = os.path.join(dataset_dir, file_name)
     if os.path.exists(file_path):
         return
 
@@ -42,24 +42,34 @@ def download_mnist():
        _download(v)
         
 def _load_label(file_name):
-    file_path = dataset_dir + "/" + file_name
-    
-    print("Converting " + file_name + " to NumPy Array ...")
-    with gzip.open(file_path, 'rb') as f:
-            labels = np.frombuffer(f.read(), np.uint8, offset=8)
+    file_path = os.path.join(dataset_dir, file_name)
+
+    print("Converting " + os.path.basename(file_path) + " to NumPy Array ...")
+    # 支持压缩 (.gz) 和未压缩的原始 idx 文件
+    if file_path.endswith('.gz'):
+        opener = gzip.open
+    else:
+        opener = open
+
+    with opener(file_path, 'rb') as f:
+        labels = np.frombuffer(f.read(), np.uint8, offset=8)
+
     print("Done")
-    
     return labels
 
 def _load_img(file_name):
-    file_path = dataset_dir + "/" + file_name
-    
-    print("Converting " + file_name + " to NumPy Array ...")    
-    with gzip.open(file_path, 'rb') as f:
-            data = np.frombuffer(f.read(), np.uint8, offset=16)
+    file_path = os.path.join(dataset_dir, file_name)
+
+    print("Converting " + os.path.basename(file_path) + " to NumPy Array ...")
+    if file_path.endswith('.gz'):
+        opener = gzip.open
+    else:
+        opener = open
+
+    with opener(file_path, 'rb') as f:
+        data = np.frombuffer(f.read(), np.uint8, offset=16)
     data = data.reshape(-1, img_size)
     print("Done")
-    
     return data
     
 def _convert_numpy():
